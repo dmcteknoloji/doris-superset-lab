@@ -65,6 +65,9 @@ docker build -q -f Dockerfile.superset -t lab-superset:6.1.0-doris . >/dev/null
 tamam
 
 echo "== 3/8  Konteynerler baslatiliyor"
+# Bind mount dizinlerini compose olusturursa Linux'ta root sahipli olur ve veri uretimi
+# csv/ icine yazamaz. Once kullanici olarak olustur.
+mkdir -p csv out data/fe-log data/be-log
 docker compose up -d doris-fe postgres redis >/dev/null
 sleep 30
 docker compose up -d doris-be mssql superset >/dev/null
