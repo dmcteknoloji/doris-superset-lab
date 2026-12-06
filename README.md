@@ -66,9 +66,12 @@ Yükleme tarafı:
 Microsoft'un imajı yalnızca amd64 yayınlanıyor. Apple Silicon üzerinde emülasyonla
 dönüyor, Doris ve PostgreSQL ise native arm64 çalışıyor. Emülasyon cezasını aynı
 makinede ölçtüm: birebir aynı CPU işi amd64 konteynerde 0,29 saniye, arm64'te 0,17
-saniye. Kabaca 1,7 kat. Bölünce SQL Server'ın toplamı 19 saniye civarına iniyor,
-yani PostgreSQL ile aynı kulvara. x86 bir sunucuda çalıştırırsanız üç motor da
-native olur ve tablo değişir. Zaten bu depoyu yayınlama sebebi de o.
+saniye. Kabaca 1,7 kat. Bu oranla bölünce SQL Server'ın toplamı 19 saniye civarına
+iniyor, yani PostgreSQL ile aynı kulvara. Bu 19 saniye ölçülmüş bir değer değil,
+tek bir CPU testinden çıkarılmış kaba bir tahmin. Tablodaki 31,83 saniye ise
+emülasyon dahil gerçekten ölçülen süre. Native karşılaştırma için üç motoru aynı
+Linux amd64 makinede çalıştırın, tablo o zaman değişir. Zaten bu depoyu yayınlama
+sebebi de o.
 
 ## Gereksinimler
 
@@ -106,6 +109,17 @@ SQL Server parolasını değiştirmek için `MSSQL_SA_PASSWORD` ortam değişken
 verin. Bu bir laboratuvar, parolalar bilerek basit ve dosyada açık duruyor.
 İnternete açık bir makinede çalıştırmayın.
 
+Tüm portlar varsayılan olarak yalnız `127.0.0.1` üzerinde yayımlanır. Aynı ağdaki
+başka bir makineden erişmek isterseniz portları açan ek dosyayı bilerek seçmeniz
+gerekir (Docker Compose 2.24.4 veya üstü):
+
+```bash
+COMPOSE_FILE=docker-compose.yml:docker-compose.uzak.yml bash kur.sh
+```
+
+`temizle.sh` ve `docker compose` komutları aynı değişkenle çalışmalı. Parolalar açık
+yazılı olduğu için bunu yalnız güvenilir bir ağda yapın.
+
 ## Ne kuruluyor
 
 ```
@@ -135,9 +149,18 @@ Sorgular `sql/sorgular-doris.sql`, `sql/sorgular-pg.sql` ve
 `sql/sorgular-mssql.sql` dosyalarında. Kendi sorgunuzu eklemek isterseniz üç
 dosyaya da aynı sırayla ekleyin, betikler satır satır okuyor.
 
-Çıktı `out/olcum-ham.txt` ve `out/olcum-mssql.txt` dosyalarına yazılır. Süreyle
-birlikte dönen satır sayısı da kaydedilir. Bunun neden önemli olduğu aşağıda,
-yedinci tuzakta yazıyor.
+Betikler her koşuyu tüm motorlarda aynı birimle (milisaniye) `out/olcum.csv`
+dosyasına yazar. Sütunlar: `motor,sorgu,kosu,sure_ms,satir,durum,ayrinti`. Süreyle
+birlikte dönen satır sayısı da kaydedilir, bunun neden önemli olduğu aşağıda,
+yedinci tuzakta yazıyor. Bitişte motor ve sorgu bazında koşu sayısı, medyan ve en iyi
+süre ekrana basılır. Motor sürümü, imaj, konteyner ve ana makine mimarisi, emülasyon
+olup olmadığı ve önbellek koşulları `out/olcum-baglam.txt` dosyasında durur. Eski
+biçimdeki özet satırları `out/olcum-ham.txt` ve `out/olcum-mssql.txt` dosyalarında.
+
+Bir sorgu hata verirse, bir koşunun süresi okunamazsa ya da bir sorgu için üç geçerli
+koşu yoksa betik hatalı motoru ve sorguyu `HATA: motor=... sorgu=Q3 kosu=2` biçiminde
+yazar ve sıfırdan farklı kodla çıkar. Yukarıdaki tablodaki sayılar bu betiklerin eski
+sürümüyle alındı ve üç koşunun en iyisini gösteriyor, yeni betikler medyanı da yazıyor.
 
 ## Superset ve dashboard
 
@@ -145,6 +168,12 @@ yedinci tuzakta yazıyor.
 python3 superset-kur.py    # baglanti, dataset, dort grafik, bir dashboard
 python3 olc-superset.py    # grafik veri sureleri
 ```
+
+`olc-superset.py` hedef dataset'i Apache Doris (dwh) veritabanındaki `dwh.fact_satis`
+tablosundan kendisi bulur. Superset'te aynı tablo için birden fazla dataset varsa
+ya da başka birini ölçmek isterseniz kimliği verin: `python3 olc-superset.py --dataset-id 7`.
+Dataset bulunamazsa, birden fazla eşleşirse ya da bir grafik sorgusu başarısız olursa
+betik hata mesajı yazıp sıfırdan farklı kodla çıkar.
 
 Bende bu adım 1,02 saniye sürdü. Ardından http://localhost:8088 adresinde
 "Satis Analitigi (Doris)" dashboard'u hazır oluyor.
@@ -229,6 +258,31 @@ birlikte dönen satır sayısını da yazıyor.
 **Bonus.** PostgreSQL veri dizinini macOS bind mount'unda tutunca `COPY` 53,1
 saniye sürüyor, Docker named volume'da aynı iş 30,8 saniye. Compose named volume
 kullanıyor.
+
+## Sürekli doğrulama (CI)
+
+`.github/workflows/ci.yml` iki iş çalıştırır. `statik` betik sözdizimini, `shellcheck`
+hatalarını, Compose yapılandırmasını ve Docker gerektirmeyen `tests/` testlerini
+denetler. `kucuk-kosu` temiz bir `ubuntu-24.04` (amd64) runner'da `kur.sh`'i 100000
+satırla çalıştırır, sonra `tests/canli-dogrulama.sh` ile üç motorun satır sayılarını,
+bir join sorgusunu ve Superset sağlık yanıtı ile bir grafik veri sorgusunu doğrular.
+Sonuç hiçbir süre ya da performans eşiğine bağlı değildir.
+
+Standart GitHub runner'ında ilk yeşil koşuda ölçülen kaynak bütçesi (4 CPU, 15,7 GB
+RAM, 100000 satır):
+
+| Ölçü | Değer |
+|---|---|
+| Kurulum ve doğrulama süresi (imaj indirme dahil) | 188 sn |
+| İmajlar | 12,2 GB |
+| Volume | 351 MB |
+| Runner kökünde kullanılan disk | yaklaşık 10 GB artış (60 GB kullanılan, 85 GB boş durumdan) |
+| Kullanılan bellek (sistem geneli, koşu sonu) | 4,1 GB (önbellek hariç) |
+| Konteyner belleği | Doris FE 1,3 GB, Doris BE 0,8 GB, SQL Server 0,46 GB, Superset 0,2 GB, PostgreSQL 0,08 GB |
+
+Bu bütçe küçük veri içindir. Varsayılan 20 milyon satır ve 60 GB'lık disk önerisi için
+daha büyük bir runner gerekir. Elle tetiklerken (`Actions > CI > Run workflow`)
+`satir` ve `runner` girdileri verilebilir, örneğin daha büyük bir runner etiketi.
 
 ## Temizlik
 

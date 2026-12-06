@@ -8,8 +8,8 @@ services:
       - FE_ID=1
       - JAVA_OPTS_FOR_JDK_17=-Xmx1024m -XX:+UseG1GC -Dfile.encoding=UTF-8
     ports:
-      - "9030:9030"   # MySQL protokolu
-      - "8030:8030"   # HTTP / Stream Load
+      - "127.0.0.1:9030:9030"   # MySQL protokolu
+      - "127.0.0.1:8030:8030"   # HTTP / Stream Load
     volumes:
       - femeta:/opt/apache-doris/fe/doris-meta
       - ./data/fe-log:/opt/apache-doris/fe/log
@@ -27,7 +27,7 @@ services:
       - FE_SERVERS=fe1:172.28.10.2:9010
       - BE_ADDR=172.28.10.3:9050
     ports:
-      - "8040:8040"
+      - "127.0.0.1:8040:8040"
     volumes:
       - bestorage:/opt/apache-doris/be/storage
       - ./data/be-log:/opt/apache-doris/be/log
@@ -46,7 +46,7 @@ services:
       - POSTGRES_USER=lab
       - POSTGRES_DB=superset
     ports:
-      - "55432:5432"
+      - "127.0.0.1:55432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     command: >
@@ -68,7 +68,7 @@ services:
       - MSSQL_PID=Developer
       - MSSQL_MEMORY_LIMIT_MB=2560
     ports:
-      - "11433:1433"
+      - "127.0.0.1:11433:1433"
     volumes:
       - mssqldata:/var/opt/mssql
       - ./csv:/csv:ro
@@ -101,7 +101,7 @@ services:
       - REDIS_PORT=6379
       - SUPERSET_LOAD_EXAMPLES=no
     ports:
-      - "8088:8088"
+      - "127.0.0.1:8088:8088"
     volumes:
       - ./conf/superset_config.py:/app/pythonpath/superset_config.py
     networks:
