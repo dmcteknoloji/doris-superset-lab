@@ -137,6 +137,12 @@ python3 superset-kur.py    # baglanti, dataset, dort grafik, bir dashboard
 python3 olc-superset.py    # grafik veri sureleri
 ```
 
+`olc-superset.py` hedef dataset'i Apache Doris (dwh) veritabanındaki `dwh.fact_satis`
+tablosundan kendisi bulur. Superset'te aynı tablo için birden fazla dataset varsa
+ya da başka birini ölçmek isterseniz kimliği verin: `python3 olc-superset.py --dataset-id 7`.
+Dataset bulunamazsa, birden fazla eşleşirse ya da bir grafik sorgusu başarısız olursa
+betik hata mesajı yazıp sıfırdan farklı kodla çıkar.
+
 Bende bu adım 1,02 saniye sürdü. Ardından http://localhost:8088 adresinde
 "Satis Analitigi (Doris)" dashboard'u hazır oluyor.
 
