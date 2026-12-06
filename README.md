@@ -46,9 +46,12 @@ Yükleme tarafı:
 Microsoft'un imajı yalnızca amd64 yayınlanıyor. Apple Silicon üzerinde emülasyonla
 dönüyor, Doris ve PostgreSQL ise native arm64 çalışıyor. Emülasyon cezasını aynı
 makinede ölçtüm: birebir aynı CPU işi amd64 konteynerde 0,29 saniye, arm64'te 0,17
-saniye. Kabaca 1,7 kat. Bölünce SQL Server'ın toplamı 19 saniye civarına iniyor,
-yani PostgreSQL ile aynı kulvara. x86 bir sunucuda çalıştırırsanız üç motor da
-native olur ve tablo değişir. Zaten bu depoyu yayınlama sebebi de o.
+saniye. Kabaca 1,7 kat. Bu oranla bölünce SQL Server'ın toplamı 19 saniye civarına
+iniyor, yani PostgreSQL ile aynı kulvara. Bu 19 saniye ölçülmüş bir değer değil,
+tek bir CPU testinden çıkarılmış kaba bir tahmin. Tablodaki 31,83 saniye ise
+emülasyon dahil gerçekten ölçülen süre. Native karşılaştırma için üç motoru aynı
+Linux amd64 makinede çalıştırın, tablo o zaman değişir. Zaten bu depoyu yayınlama
+sebebi de o.
 
 ## Gereksinimler
 
@@ -115,9 +118,18 @@ Sorgular `sql/sorgular-doris.sql`, `sql/sorgular-pg.sql` ve
 `sql/sorgular-mssql.sql` dosyalarında. Kendi sorgunuzu eklemek isterseniz üç
 dosyaya da aynı sırayla ekleyin, betikler satır satır okuyor.
 
-Çıktı `out/olcum-ham.txt` ve `out/olcum-mssql.txt` dosyalarına yazılır. Süreyle
-birlikte dönen satır sayısı da kaydedilir. Bunun neden önemli olduğu aşağıda,
-yedinci tuzakta yazıyor.
+Betikler her koşuyu tüm motorlarda aynı birimle (milisaniye) `out/olcum.csv`
+dosyasına yazar. Sütunlar: `motor,sorgu,kosu,sure_ms,satir,durum,ayrinti`. Süreyle
+birlikte dönen satır sayısı da kaydedilir, bunun neden önemli olduğu aşağıda,
+yedinci tuzakta yazıyor. Bitişte motor ve sorgu bazında koşu sayısı, medyan ve en iyi
+süre ekrana basılır. Motor sürümü, imaj, konteyner ve ana makine mimarisi, emülasyon
+olup olmadığı ve önbellek koşulları `out/olcum-baglam.txt` dosyasında durur. Eski
+biçimdeki özet satırları `out/olcum-ham.txt` ve `out/olcum-mssql.txt` dosyalarında.
+
+Bir sorgu hata verirse, bir koşunun süresi okunamazsa ya da bir sorgu için üç geçerli
+koşu yoksa betik hatalı motoru ve sorguyu `HATA: motor=... sorgu=Q3 kosu=2` biçiminde
+yazar ve sıfırdan farklı kodla çıkar. Yukarıdaki tablodaki sayılar bu betiklerin eski
+sürümüyle alındı ve üç koşunun en iyisini gösteriyor, yeni betikler medyanı da yazıyor.
 
 ## Superset ve dashboard
 
