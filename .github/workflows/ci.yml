@@ -73,11 +73,6 @@ jobs:
           { echo "### Runner kaynaklari (once)"; echo '```'; echo "cpu: $(nproc)"; free -m; df -h / /mnt 2>/dev/null; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
           echo "BASLANGIC=$(date +%s)" >> "$GITHUB_ENV"
 
-      - name: Gereksiz runner paketlerini sil (disk acmak icin)
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          df -h / | tail -1
-
       - name: Kurulum (kur.sh, ${{ env.SATIR }} satir)
         run: bash kur.sh "$SATIR"
 
