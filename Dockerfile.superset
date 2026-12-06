@@ -1,9 +1,12 @@
-FROM apache/superset:6.1.0
+# Taban imaj digest ile sabit. Python surucu surumleri requirements-superset.txt
+# dosyasinda. Surum guncellemek icin ikisini birlikte degistirin.
+FROM apache/superset:6.1.0@sha256:16b50bbef6648912a79e3293d418fefa743ce555d36c5af6b85d859119ed7f88
 USER root
+COPY requirements-superset.txt /tmp/requirements-superset.txt
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential default-libmysqlclient-dev pkg-config \
     && uv pip install --python /app/.venv/bin/python \
-        psycopg2-binary pydoris pymssql \
+        -r /tmp/requirements-superset.txt \
     && apt-get purge -y build-essential pkg-config \
-    && apt-get autoremove -y && rm -rf /var/lib/apt/lists/*
+    && apt-get autoremove -y && rm -rf /var/lib/apt/lists/* /tmp/requirements-superset.txt
 USER superset

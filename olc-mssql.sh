@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Alti sorguyu SQL Server'da ucer kez calistirir, sureyi ve donen satir sayisini yazar.
 set -u
+# Her olcumden once gercek surumleri, imaj digest'lerini ve mimariyi out/ortam.json dosyasina kaydet
+bash "$(dirname "$0")/ortam-kaydet.sh" || exit 1
 MSSQL_SA_PASSWORD="${MSSQL_SA_PASSWORD:-Lab_Parola_2026!}"
 mkdir -p out; : > out/olcum-mssql.txt
 n=0

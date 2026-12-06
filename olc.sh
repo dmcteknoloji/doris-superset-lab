@@ -1,5 +1,7 @@
 #!/bin/bash
 set -u
+# Her olcumden once gercek surumleri, imaj digest'lerini ve mimariyi out/ortam.json dosyasina kaydet
+bash "$(dirname "$0")/ortam-kaydet.sh" || exit 1
 OUT=out/olcum-ham.txt
 : > "$OUT"
 mapfile -t DORIS < <(grep -v '^--' sql/sorgular-doris.sql | grep -v '^$')
