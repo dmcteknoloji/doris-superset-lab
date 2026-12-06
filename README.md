@@ -216,6 +216,31 @@ birlikte dönen satır sayısını da yazıyor.
 saniye sürüyor, Docker named volume'da aynı iş 30,8 saniye. Compose named volume
 kullanıyor.
 
+## Sürekli doğrulama (CI)
+
+`.github/workflows/ci.yml` iki iş çalıştırır. `statik` betik sözdizimini, `shellcheck`
+hatalarını, Compose yapılandırmasını ve Docker gerektirmeyen `tests/` testlerini
+denetler. `kucuk-kosu` temiz bir `ubuntu-24.04` (amd64) runner'da `kur.sh`'i 100000
+satırla çalıştırır, sonra `tests/canli-dogrulama.sh` ile üç motorun satır sayılarını,
+bir join sorgusunu ve Superset sağlık yanıtı ile bir grafik veri sorgusunu doğrular.
+Sonuç hiçbir süre ya da performans eşiğine bağlı değildir.
+
+Standart GitHub runner'ında ilk yeşil koşuda ölçülen kaynak bütçesi (4 CPU, 15,7 GB
+RAM, 100000 satır):
+
+| Ölçü | Değer |
+|---|---|
+| Kurulum ve doğrulama süresi (imaj indirme dahil) | 188 sn |
+| İmajlar | 12,2 GB |
+| Volume | 351 MB |
+| Runner kökünde kullanılan disk | yaklaşık 10 GB artış (60 GB kullanılan, 85 GB boş durumdan) |
+| Kullanılan bellek (sistem geneli, koşu sonu) | 4,1 GB (önbellek hariç) |
+| Konteyner belleği | Doris FE 1,3 GB, Doris BE 0,8 GB, SQL Server 0,46 GB, Superset 0,2 GB, PostgreSQL 0,08 GB |
+
+Bu bütçe küçük veri içindir. Varsayılan 20 milyon satır ve 60 GB'lık disk önerisi için
+daha büyük bir runner gerekir. Elle tetiklerken (`Actions > CI > Run workflow`)
+`satir` ve `runner` girdileri verilebilir, örneğin daha büyük bir runner etiketi.
+
 ## Temizlik
 
 ```bash
