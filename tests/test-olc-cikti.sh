@@ -10,6 +10,8 @@ trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/bin" "$TMP/is"
 cp -R "$KOK/olc.sh" "$KOK/olc-mssql.sh" "$KOK/sql" "$TMP/is/"
 [ -f "$KOK/olc-ortak.sh" ] && cp "$KOK/olc-ortak.sh" "$TMP/is/"
+# ortam-kaydet.sh (baska bir PR ile gelebilir) bu testin konusu degil: varsa etkisiz bir yedekle degistir
+if [ -f "$KOK/ortam-kaydet.sh" ]; then printf '#!/usr/bin/env bash\nexit 0\n' > "$TMP/is/ortam-kaydet.sh"; fi
 
 cat > "$TMP/bin/docker" <<'STUB'
 #!/usr/bin/env bash
