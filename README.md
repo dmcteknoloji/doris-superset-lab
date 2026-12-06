@@ -89,6 +89,17 @@ SQL Server parolasını değiştirmek için `MSSQL_SA_PASSWORD` ortam değişken
 verin. Bu bir laboratuvar, parolalar bilerek basit ve dosyada açık duruyor.
 İnternete açık bir makinede çalıştırmayın.
 
+Tüm portlar varsayılan olarak yalnız `127.0.0.1` üzerinde yayımlanır. Aynı ağdaki
+başka bir makineden erişmek isterseniz portları açan ek dosyayı bilerek seçmeniz
+gerekir (Docker Compose 2.24.4 veya üstü):
+
+```bash
+COMPOSE_FILE=docker-compose.yml:docker-compose.uzak.yml bash kur.sh
+```
+
+`temizle.sh` ve `docker compose` komutları aynı değişkenle çalışmalı. Parolalar açık
+yazılı olduğu için bunu yalnız güvenilir bir ağda yapın.
+
 ## Ne kuruluyor
 
 ```
@@ -137,6 +148,12 @@ sürümüyle alındı ve üç koşunun en iyisini gösteriyor, yeni betikler med
 python3 superset-kur.py    # baglanti, dataset, dort grafik, bir dashboard
 python3 olc-superset.py    # grafik veri sureleri
 ```
+
+`olc-superset.py` hedef dataset'i Apache Doris (dwh) veritabanındaki `dwh.fact_satis`
+tablosundan kendisi bulur. Superset'te aynı tablo için birden fazla dataset varsa
+ya da başka birini ölçmek isterseniz kimliği verin: `python3 olc-superset.py --dataset-id 7`.
+Dataset bulunamazsa, birden fazla eşleşirse ya da bir grafik sorgusu başarısız olursa
+betik hata mesajı yazıp sıfırdan farklı kodla çıkar.
 
 Bende bu adım 1,02 saniye sürdü. Ardından http://localhost:8088 adresinde
 "Satis Analitigi (Doris)" dashboard'u hazır oluyor.
@@ -221,6 +238,31 @@ birlikte dönen satır sayısını da yazıyor.
 **Bonus.** PostgreSQL veri dizinini macOS bind mount'unda tutunca `COPY` 53,1
 saniye sürüyor, Docker named volume'da aynı iş 30,8 saniye. Compose named volume
 kullanıyor.
+
+## Sürekli doğrulama (CI)
+
+`.github/workflows/ci.yml` iki iş çalıştırır. `statik` betik sözdizimini, `shellcheck`
+hatalarını, Compose yapılandırmasını ve Docker gerektirmeyen `tests/` testlerini
+denetler. `kucuk-kosu` temiz bir `ubuntu-24.04` (amd64) runner'da `kur.sh`'i 100000
+satırla çalıştırır, sonra `tests/canli-dogrulama.sh` ile üç motorun satır sayılarını,
+bir join sorgusunu ve Superset sağlık yanıtı ile bir grafik veri sorgusunu doğrular.
+Sonuç hiçbir süre ya da performans eşiğine bağlı değildir.
+
+Standart GitHub runner'ında ilk yeşil koşuda ölçülen kaynak bütçesi (4 CPU, 15,7 GB
+RAM, 100000 satır):
+
+| Ölçü | Değer |
+|---|---|
+| Kurulum ve doğrulama süresi (imaj indirme dahil) | 188 sn |
+| İmajlar | 12,2 GB |
+| Volume | 351 MB |
+| Runner kökünde kullanılan disk | yaklaşık 10 GB artış (60 GB kullanılan, 85 GB boş durumdan) |
+| Kullanılan bellek (sistem geneli, koşu sonu) | 4,1 GB (önbellek hariç) |
+| Konteyner belleği | Doris FE 1,3 GB, Doris BE 0,8 GB, SQL Server 0,46 GB, Superset 0,2 GB, PostgreSQL 0,08 GB |
+
+Bu bütçe küçük veri içindir. Varsayılan 20 milyon satır ve 60 GB'lık disk önerisi için
+daha büyük bir runner gerekir. Elle tetiklerken (`Actions > CI > Run workflow`)
+`satir` ve `runner` girdileri verilebilir, örneğin daha büyük bir runner etiketi.
 
 ## Temizlik
 
