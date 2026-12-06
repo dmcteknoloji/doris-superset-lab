@@ -86,6 +86,17 @@ SQL Server parolasını değiştirmek için `MSSQL_SA_PASSWORD` ortam değişken
 verin. Bu bir laboratuvar, parolalar bilerek basit ve dosyada açık duruyor.
 İnternete açık bir makinede çalıştırmayın.
 
+Tüm portlar varsayılan olarak yalnız `127.0.0.1` üzerinde yayımlanır. Aynı ağdaki
+başka bir makineden erişmek isterseniz portları açan ek dosyayı bilerek seçmeniz
+gerekir (Docker Compose 2.24.4 veya üstü):
+
+```bash
+COMPOSE_FILE=docker-compose.yml:docker-compose.uzak.yml bash kur.sh
+```
+
+`temizle.sh` ve `docker compose` komutları aynı değişkenle çalışmalı. Parolalar açık
+yazılı olduğu için bunu yalnız güvenilir bir ağda yapın.
+
 ## Ne kuruluyor
 
 ```

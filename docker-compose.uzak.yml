@@ -1,0 +1,24 @@
+# Uzak erisim icin ek yapilandirma. Varsayilan docker-compose.yml portlari yalniz
+# 127.0.0.1 uzerinde yayimlar. Bu dosya ayni portlari tum arayuzlerde acar.
+# Parolalar bu depoda acik yazili, yalniz guvenilir bir agda kullanin.
+#
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.uzak.yml bash kur.sh
+#
+# Gerekli Docker Compose surumu: 2.24.4 veya ustu (!override etiketi).
+services:
+  doris-fe:
+    ports: !override
+      - "0.0.0.0:9030:9030"
+      - "0.0.0.0:8030:8030"
+  doris-be:
+    ports: !override
+      - "0.0.0.0:8040:8040"
+  postgres:
+    ports: !override
+      - "0.0.0.0:55432:5432"
+  mssql:
+    ports: !override
+      - "0.0.0.0:11433:1433"
+  superset:
+    ports: !override
+      - "0.0.0.0:8088:8088"
