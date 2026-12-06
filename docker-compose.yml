@@ -1,6 +1,6 @@
 services:
   doris-fe:
-    image: apache/doris:fe-4.0.8
+    image: apache/doris:fe-4.0.8@sha256:390413325a93d9121768bda153ccaa3c7a8da4aa0fd2a466406cddc14a6399b2
     container_name: lab-doris-fe
     hostname: doris-fe
     environment:
@@ -19,7 +19,7 @@ services:
     mem_limit: 2500m
 
   doris-be:
-    image: apache/doris:be-4.0.8
+    image: apache/doris:be-4.0.8@sha256:d911ae3826491598be4e383cba83011a266091b8fdc6c34c036280220cc4fea9
     container_name: lab-doris-be
     hostname: doris-be
     depends_on: [doris-fe]
@@ -38,7 +38,7 @@ services:
     mem_limit: 3g
 
   postgres:
-    image: postgres:16
+    image: postgres:16.16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
     container_name: lab-postgres
     shm_size: 1gb
     environment:
@@ -59,7 +59,7 @@ services:
     mem_limit: 3g
 
   mssql:
-    image: mcr.microsoft.com/mssql/server:2025-latest
+    image: mcr.microsoft.com/mssql/server:2025-CU8-ubuntu-24.04@sha256:4bab24f36c1ecd48e85f7d37df26e6bf301641d84c3fe652f9a0dcc947d512e1
     platform: linux/amd64
     container_name: lab-mssql
     environment:
@@ -78,7 +78,7 @@ services:
     mem_limit: 3g
 
   redis:
-    image: redis:7-alpine
+    image: redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     container_name: lab-redis
     networks:
       lab:

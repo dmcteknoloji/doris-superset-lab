@@ -5,6 +5,8 @@
 # Gecersiz ya da eksik bir kosu varsa sifirdan farkli kodla cikar.
 set -u
 cd "$(dirname "$0")"
+# Her olcumden once gercek surumleri, imaj digest'lerini ve mimariyi out/ortam.json dosyasina kaydet
+bash ./ortam-kaydet.sh || exit 1
 # shellcheck source=olc-ortak.sh
 . ./olc-ortak.sh
 mkdir -p out

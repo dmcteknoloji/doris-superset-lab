@@ -14,6 +14,26 @@ MacBook, Apple Silicon, 16 GB RAM. Docker sanal makinesine 12 GB bellek ve 8 CPU
 Doris 4.0.8 (1 FE + 1 BE), PostgreSQL 16, SQL Server 2025 CU8, Superset 6.1.0.
 Üç koşunun en iyisi, Doris'in SQL önbelleği kapalı.
 
+Bu sayılar SQL Server 2025 CU8 ile alındı. Compose dosyası eskiden `2025-latest`
+etiketini kullanıyordu ve bu etiket sonradan başka bir sürüme ilerledi
+(`2025-latest` ile `2025-CU8-ubuntu-24.04` bugün farklı digest gösteriyor). Artık
+tüm imajlar sürüm etiketi ve digest ile sabit, yani tabloyu yeniden üretmek için
+kullanılan sürüm seti depoda yazılı:
+
+| Bileşen | Sabitlenen imaj |
+|---|---|
+| Doris FE ve BE | `apache/doris:fe-4.0.8` ve `be-4.0.8` (digest `docker-compose.yml` içinde) |
+| PostgreSQL | `postgres:16.16` |
+| SQL Server | `mcr.microsoft.com/mssql/server:2025-CU8-ubuntu-24.04` |
+| Redis | `redis:7.4.12-alpine` |
+| Superset | `apache/superset:6.1.0` + `requirements-superset.txt` |
+
+PostgreSQL ve Redis için ilk ölçümde hangi yamanın çalıştığı kaydedilmemişti, bu
+nedenle tablonun aynı yamayla alındığı doğrulanamıyor. Sabitlenen sürümler bugün
+çözümlenen en güncel yamalar. Her ölçümden önce `ortam-kaydet.sh` çalışır ve gerçek
+sürümleri, imaj digest'lerini, mimariyi ve depo commit'ini `out/ortam.json`
+dosyasına yazar. Elle çalıştırmak için `bash ortam-kaydet.sh`.
+
 | Sorgu | Doris | PostgreSQL | SQL Server |
 |---|---|---|---|
 | Aylık ciro, tam tablo agregasyon | **1,40 sn** | 2,79 sn | 7,95 sn |

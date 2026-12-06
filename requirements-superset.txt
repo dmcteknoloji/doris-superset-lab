@@ -1,0 +1,9 @@
+# Superset imajina eklenen suruculer ve onlarin yeni getirdigi bagimliliklar.
+# apache/superset:6.1.0 (arm64, 06.12.2026) uzerinde cozumlendi. Ayni surumler
+# amd64 icin de yayimli.
+# Debian paketleri (libmariadb3 vb.) tabanin deposundan gelir, burada sabitlenmez,
+# ortam-kaydet.sh calisan surumu kaydeder.
+mysqlclient==2.3.2
+psycopg2-binary==2.9.13
+pydoris==1.2.0
+pymssql==2.4.7
