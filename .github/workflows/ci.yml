@@ -1,0 +1,114 @@
+name: CI
+
+# Iki is var:
+#   statik       Hizli. Sozdizimi, compose yapilandirmasi ve Docker gerektirmeyen testler.
+#   kucuk-kosu   Temiz runner'da kur.sh'i kucuk veriyle calistirir, uc motoru ve Superset'i
+#                dogrular. Dogruluk bakar, sure ya da performans esigi YOKTUR.
+# Elle tetiklerken satir sayisi ve runner etiketi verilebilir. Standart runner yetmezse
+# daha buyuk bir runner etiketi (ornegin ubuntu-latest-8-cores) yazin.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      satir:
+        description: "Olgu tablosu satir sayisi"
+        default: "100000"
+      runner:
+        description: "Kucuk kosu icin runner etiketi"
+        default: "ubuntu-24.04"
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  statik:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Betik sozdizimi (bash -n) ve shellcheck
+        run: |
+          shopt -s nullglob
+          for f in *.sh tests/*.sh; do bash -n "$f" || exit 1; done
+          shellcheck --severity=error *.sh tests/*.sh
+
+      - name: Python sozdizimi
+        run: |
+          shopt -s nullglob
+          python3 -I -m py_compile *.py tests/*.py
+          find . -name __pycache__ -prune -exec rm -rf {} +
+
+      - name: Compose yapilandirmasi
+        run: |
+          docker compose config -q
+          docker compose config --images
+          if [ -f docker-compose.uzak.yml ]; then
+            COMPOSE_FILE=docker-compose.yml:docker-compose.uzak.yml docker compose config -q
+          fi
+
+      - name: Docker gerektirmeyen testler
+        run: |
+          shopt -s nullglob
+          for t in tests/test-*.sh; do echo "::group::$t"; bash "$t" || exit 1; echo "::endgroup::"; done
+          for t in tests/test-*.py; do echo "::group::$t"; python3 -I "$t" || exit 1; echo "::endgroup::"; done
+
+  kucuk-kosu:
+    runs-on: ${{ inputs.runner || 'ubuntu-24.04' }}
+    timeout-minutes: 60
+    env:
+      SATIR: ${{ inputs.satir || '100000' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Kaynak durumu (once)
+        run: |
+          { echo "### Runner kaynaklari (once)"; echo '```'; echo "cpu: $(nproc)"; free -m; df -h / /mnt 2>/dev/null; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "BASLANGIC=$(date +%s)" >> "$GITHUB_ENV"
+
+      - name: Gereksiz runner paketlerini sil (disk acmak icin)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h / | tail -1
+
+      - name: Kurulum (kur.sh, ${{ env.SATIR }} satir)
+        run: bash kur.sh "$SATIR"
+
+      - name: Dogrulama (uc motor ve Superset)
+        run: bash tests/canli-dogrulama.sh "$SATIR"
+
+      - name: Kaynak durumu (sonra)
+        if: always()
+        run: |
+          {
+            echo "### Runner kaynaklari (kurulum ve dogrulama sonrasi)"
+            echo "toplam sure: $(( $(date +%s) - BASLANGIC )) sn"
+            echo '```'
+            free -m
+            df -h / | tail -2
+            docker system df
+            docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}' 2>/dev/null
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Hata durumunda servis durumlari ve loglar
+        if: failure()
+        run: |
+          docker compose ps -a || true
+          for c in lab-doris-fe lab-doris-be lab-postgres lab-mssql lab-redis lab-superset; do
+            echo "::group::$c"; docker logs --tail 150 "$c" 2>&1 || true; echo "::endgroup::"
+          done
+          for f in data/fe-log/fe.log data/be-log/be.INFO; do
+            [ -f "$f" ] && { echo "::group::$f"; tail -n 100 "$f"; echo "::endgroup::"; }
+          done || true
+
+      - name: Compose temizligi
+        if: always()
+        run: docker compose down -v --remove-orphans || true
